@@ -47,8 +47,8 @@ env:
   # The foundation's Mono DLLs come from its runner release ("Astra for any Unity game"), whose zip
   # root holds BepInEx/plugins/Astra/ — exactly the layout tools/make-astra-gi.sh reads. Bump both
   # lines (and ASTRA_BEPINEX_REF above) together when this integration moves to a newer foundation.
-  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.5.0/astra-gi.zip"
-  FOUNDATION_ASSET_SHA256: "7b58b749517c2ed745b2942f2e860df5f4e5af729185371a7a7aebcb9f25ae67"
+  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.10.0/astra-gi.zip"
+  FOUNDATION_ASSET_SHA256: "c7ea81f88663cdce701f42220e045e773e6e8c8b9c30ab3563b05ecd19bd39f1"
 
 jobs:
   release:
