@@ -60,6 +60,7 @@ PlayerControllerB           isClimbingLadder                    instance  Boolea
 PlayerControllerB           isUnderwater                        instance  Boolean
 PlayerControllerB           health                              instance  Int32
 PlayerControllerB           carryWeight                         instance  Single
+PlayerControllerB           movementSpeed                       instance  Single
 PlayerControllerB           currentlyHeldObjectServer           instance  object
 PlayerControllerB           inTerminalMenu                      instance  Boolean
 PlayerControllerB           isTypingChat                        instance  Boolean

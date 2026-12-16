@@ -28,9 +28,8 @@ namespace AstraLethal
         Vector3 shipWas;
         Quaternion shipTurnWas = Quaternion.identity;
         bool shipKnown;
-        // The ship carried her this frame, to here: what she moved beyond that is her own walk.
+        // The ship carried her this frame.
         bool riding;
-        Vector3 carriedTo;
         // One run of the ship's motion (landing or leaving), for the log: since when, how far, how fast.
         float shipMovingSince = -1f, shipStillSince, shipTop, shipPath;
         LethalWorld.Phase shipMovedIn;
@@ -83,19 +82,8 @@ namespace AstraLethal
             }
             // Carrying for you, or leading you, is all she does while she does it.
             if (!carry.Step(f) && !guide.Step(f)) Decide(f);
-            if (riding)
-            {
-                // A foundation without Her.Carrier measures her speed by how far she moved in the world, so the
-                // ship's own motion made her run on the spot: her speed is her walk on
-                // its floor. One with it measures that itself.
-                if (!Newer.HasCarrier)
-                {
-                    var own = f.Her.Position - carriedTo;
-                    own.y = 0;
-                    f.Params.Set("speed", f.DeltaTime > 0f ? own.magnitude / f.DeltaTime : 0f);
-                }
-                f.Her.Airborne = false;
-            }
+            // Her speed on the ship's floor is her walk: the foundation measures it against her carrier.
+            if (riding) f.Her.Airborne = false;
             orders.HerPlaced = f.Her.Placed;
             orders.HerPosition = f.Her.Position;
         }
@@ -226,7 +214,7 @@ namespace AstraLethal
             puffTo = null;
             f.Her.Position = to;
             f.Her.Airborne = false;
-            Newer.Cut(f.Her);
+            f.Her.Cut();
             f.Params.Set("speed", 0f);
             f.Cues.Trigger("teleport_in");
             puffDoneAt = Time.time + 1f;
@@ -333,7 +321,7 @@ namespace AstraLethal
                 puffInAt = -1f;
                 f.Cues.Trigger("teleport_in");
                 puffDoneAt = Time.time + 1f;
-                Newer.Cut(her); // into her seat at once
+                her.Cut(); // into her seat at once
             }
             her.Position = ship.position + ship.rotation * seatLocal;
             var facing = ship.rotation * seatFacingLocal;
@@ -378,7 +366,7 @@ namespace AstraLethal
             if (ship == null)
             {
                 shipKnown = false;
-                Newer.Carrier(her, null);
+                her.Carrier = null;
                 return;
             }
             if (shipKnown) Measure(ship.position - shipWas, f.DeltaTime);
@@ -392,17 +380,15 @@ namespace AstraLethal
                     her.Position = now;
                     her.Facing = ship.rotation * Quaternion.Inverse(shipTurnWas) * her.Facing;
                     riding = true;
-                    carriedTo = now;
                 }
             }
             shipWas = ship.position;
             shipTurnWas = ship.rotation;
             shipKnown = true;
             // In the ship's room (where it took her) she stands on the ship: the foundation measures her motion
-            // against it, so its landing is neither her speed nor a wind in her hair (a foundation that has
-            // Her.Carrier).
+            // against it, so its landing is neither her speed nor a wind in her hair.
             var room = LethalWorld.ShipHull;
-            Newer.Carrier(her, her.Placed && room != null && room.bounds.Contains(her.Position + Vector3.up * 0.5f) ? ship : null);
+            her.Carrier = her.Placed && room != null && room.bounds.Contains(her.Position + Vector3.up * 0.5f) ? ship : null;
         }
 
         /// <summary>

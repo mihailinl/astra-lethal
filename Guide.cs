@@ -38,12 +38,18 @@ namespace AstraLethal
         const float WaitOn = 3f;
         /// <summary>You this far from her on her side of the doors (you ran off faster than she comes after
         /// you, were teleported), or on the other side not by her door: she comes up near you in her puff, out
-        /// of your sight, metres (the follower puffs her from 25).</summary>
-        const float RejoinOver = 30f;
+        /// of your sight, metres (the follower puffs her from 25). She never runs past her run
+        /// (<see cref="Lead.Capped"/>), so a puff, not a sprint, brings her back to someone who runs.</summary>
+        const float RejoinOver = 20f;
         /// <summary>You went off the way (behind her, not ahead on it) this far from her: she stops waiting
-        /// and comes after you along the mesh, at a jog, and leads on from by you, metres. She waits from
-        /// <see cref="Lead.WaitOver"/>; this is farther, so you may stop or turn back first.</summary>
-        const float FetchOver = 15f;
+        /// and comes after you along the mesh, and leads on from by you, metres. She waits from
+        /// <see cref="Lead.WaitOver"/>; this is farther, so you may stop or turn back first. Under
+        /// <see cref="RejoinOver"/> by more than you walk away while she gets up to speed, so walking on you
+        /// are come up to, not puffed to.</summary>
+        const float FetchOver = 12f;
+        /// <summary>Coming after you, no nearer to you (by <see cref="ChaseCloser"/>) for this long: she comes
+        /// up near you in her puff, seconds and metres. You ran on, or go round and round.</summary>
+        const float ChaseFor = 10f, ChaseCloser = 1f;
         /// <summary>Coming after you, the way to you is asked again this often, or once you moved this far
         /// from where it led, seconds and metres.</summary>
         const float FetchEvery = 0.5f, FetchMoved = 3f;
@@ -65,6 +71,10 @@ namespace AstraLethal
         Doors.Way door;
         int doorId = -1;
         float drawnAt;
+        /// <summary>The chase on now (you went off the way, or ahead on it), or null; when it began, from what
+        /// gap, the nearest it came and when, and its gap now (for its line in the log).</summary>
+        string chase;
+        float chaseAt, chaseFrom, chaseBest, chaseBestAt, chaseGap;
 
         /// <summary>It ended: why (the spec's <c>work_ended</c> reason).</summary>
         public event System.Action<string> Ended;
@@ -139,11 +149,12 @@ namespace AstraLethal
             // Her own side of the facility's doors, not yours: she may not have come through with you.
             herInside = Doors.Inside(herPosition) ?? inside;
             walking = reached = noWay = toldWait = fetching = false;
+            chase = null;
             walker.Clear();
             ResetLead();
             drawnAt = Time.time;
             active = true;
-            PluginLog.Info($"guide: to {Word(to)}{(doorId >= 0 ? $" (door {doorId})" : "")} at {Fmt(goal)}, your way {metres:0} m{(throughDoor ? " through the facility's door" : "")}; she starts {Vector3.Distance(from, herPosition):0} m from you, {(herInside ? "inside" : "outside")} (you {(inside ? "inside" : "outside")})");
+            PluginLog.Info($"guide: to {Word(to)}{(doorId >= 0 ? $" (door {doorId})" : "")} at {Fmt(goal)}, your way {metres:0} m{(throughDoor ? " through the facility's door" : "")}; she starts {Vector3.Distance(from, herPosition):0} m from you, {(herInside ? "inside" : "outside")} (you {(inside ? "inside" : "outside")}); your walk {LethalPlayer.Walk:0.0} units/s, her run {Gait.Top:0.0}");
             return Refusal.None;
         }
 
@@ -215,7 +226,7 @@ namespace AstraLethal
             switch (leg)
             {
                 case Leg.ToDoor:
-                    if (Ahead(f, door.Door, you))
+                    if (Ahead(f, door.Door, you, inside))
                     {
                         leg = Leg.AtDoor;
                         PluginLog.Info("guide: she is by the facility's door and waits for you there");
@@ -227,7 +238,7 @@ namespace AstraLethal
                     break;
                 case Leg.Beyond:
                     // A few steps on from where you come out; then turned to it, waiting for you.
-                    if (!reached && Walk(f, waitAt, Lead.Pace)) reached = true;
+                    if (!reached && Walk(f, waitAt, Lead.Capped(Lead.Pace))) reached = true;
                     if (reached) Face(f, door.Beyond);
                     // Out by another door, farther: on all the same, and she waits for you or comes up to you.
                     if (inside == herInside)
@@ -240,7 +251,7 @@ namespace AstraLethal
                     break;
                 default:
                     if (reached) Face(f, you);
-                    else if (Ahead(f, goal, you))
+                    else if (Ahead(f, goal, you, inside))
                     {
                         reached = true;
                         PluginLog.Info($"guide: she is there ({Word(where)}) and waits for you, {Vector3.Distance(you, herAt):0} m from her");
@@ -272,13 +283,21 @@ namespace AstraLethal
                 // By the facility's door she waited for you there: once by you, she leads you to it again.
                 if (leg == Leg.AtDoor) leg = Leg.ToDoor;
                 PluginLog.Info($"guide: you went off the way, {gap:0} m from her{Bearing(herAt)}: she comes after you");
+                ChaseStart("you went off the way", gap);
             }
             if (gap <= Lead.Near)
             {
+                ChaseEnd("by you", gap);
                 fetching = walking = reached = false;
                 ResetLead();
                 PluginLog.Info($"guide: she is by you again ({gap:0.0} m): she leads on");
                 return false;
+            }
+            if (ChaseStale(gap))
+            {
+                fetching = false;
+                Rejoin(f, you, inside, $"{gap:0} m from her, no nearer for {ChaseFor:0} s");
+                return true;
             }
             if (!walking || Time.time >= fetchAt || Flat(you - fetchTo) > FetchMoved)
             {
@@ -294,8 +313,42 @@ namespace AstraLethal
                 walkingTo = you;
                 walking = true;
             }
-            feet.Step(f, walker, Lead.CatchUpPace);
+            feet.Step(f, walker, Lead.Capped(Lead.CatchUpPace));
             return true;
+        }
+
+        // ---- a chase: she comes after you (off the way, or ahead on it) -----------------------------------
+
+        void ChaseStart(string what, float gap)
+        {
+            // One chase at a time: the one on ends as this one begins, with its line.
+            if (chase != null) ChaseEnd($"as it became: {what}", gap);
+            chase = what;
+            chaseAt = chaseBestAt = Time.time;
+            chaseFrom = chaseBest = chaseGap = gap;
+        }
+
+        /// <summary>The chase on now, at <paramref name="gap"/>: true once it came no nearer (by
+        /// <see cref="ChaseCloser"/>) for <see cref="ChaseFor"/>. By you counts as nearer: she cannot come
+        /// closer than that.</summary>
+        bool ChaseStale(float gap)
+        {
+            if (chase == null) return false;
+            chaseGap = gap;
+            if (gap <= Lead.Near || gap < chaseBest - ChaseCloser)
+            {
+                chaseBest = Mathf.Min(chaseBest, gap);
+                chaseBestAt = Time.time;
+            }
+            return Time.time - chaseBestAt > ChaseFor;
+        }
+
+        /// <summary>The chase on now ended (<paramref name="how"/>): its line, how long and from what gap to what.</summary>
+        void ChaseEnd(string how, float gap)
+        {
+            if (chase == null) return;
+            PluginLog.Info($"chase: {chase}, {Time.time - chaseAt:0.0} s, gap {chaseFrom:0.0} -> {gap:0.0} m (nearest {Mathf.Min(chaseBest, gap):0.0}), ended {how}; your walk {LethalPlayer.Walk:0.0} units/s, her run {Gait.Top:0.0}");
+            chase = null;
         }
 
         /// <summary>You are where she leads you.</summary>
@@ -323,6 +376,7 @@ namespace AstraLethal
         /// on, and leads on from there. <paramref name="why"/>: for the log.</summary>
         void Rejoin(FrameContext f, Vector3 you, bool inside, string why)
         {
+            ChaseEnd("in her puff", Vector3.Distance(you, herAt));
             var spot = you;
             if (!Sight.HiddenSpotNear(you, out spot))
             {
@@ -384,11 +438,17 @@ namespace AstraLethal
         }
 
         /// <summary>One frame ahead of you toward <paramref name="to"/>, at the pace <see cref="Lead"/>
-        /// sets, or waiting turned to you; true when she is there.</summary>
-        bool Ahead(FrameContext f, Vector3 to, Vector3 you)
+        /// sets, or waiting turned to you; true when she is there. <paramref name="inside"/>: your side of
+        /// the facility's doors, the side she comes up on in her puff.</summary>
+        bool Ahead(FrameContext f, Vector3 to, Vector3 you, bool inside)
         {
             float gap = Vector3.Distance(you, herAt);
-            bool ahead = YouAhead(you, to);
+            bool ahead = YouAhead(you, to, gap);
+            if (ahead && ChaseStale(gap))
+            {
+                Rejoin(f, you, inside, $"{gap:0} m from her, ahead of her on the way, no nearer for {ChaseFor:0} s");
+                return false;
+            }
             bool wasWaiting = lead.Waiting;
             float pace = lead.Step(gap, Sight.Clear(herAt, you), ahead);
             if (lead.Waiting != wasWaiting && (lead.Waiting || toldWait))
@@ -422,7 +482,7 @@ namespace AstraLethal
         /// waited for you while you were ahead of her). In a straight line only when the mesh has no whole way
         /// for one of you.
         /// </summary>
-        bool YouAhead(Vector3 you, Vector3 to)
+        bool YouAhead(Vector3 you, Vector3 to, float gap)
         {
             if (Time.time < aheadAt) return youAhead;
             aheadAt = Time.time + AheadEvery;
@@ -438,15 +498,20 @@ namespace AstraLethal
             bool was = youAhead;
             youAhead = youAhead ? yours < hers - AheadUntil : yours < hers - AheadBy;
             if (youAhead != was)
+            {
                 PluginLog.Info(youAhead
                     ? $"guide: you are ahead of her on the way, {yours:0} m to go against her {hers:0}{(both ? "" : " (in a straight line)")}: she goes after you"
                     : $"guide: she is ahead of you on the way again, {hers:0} m to go against your {yours:0}");
+                if (youAhead) ChaseStart("you ahead on the way", gap);
+                else ChaseEnd("ahead of you again", gap);
+            }
             return youAhead;
         }
 
         /// <summary>Her lead starts over: she is somewhere new, or you are.</summary>
         void ResetLead()
         {
+            if (youAhead) ChaseEnd("as her lead started over", chaseGap);
             lead.Reset();
             youAhead = false;
             aheadAt = 0f;
@@ -511,6 +576,7 @@ namespace AstraLethal
 
         void End(string why, bool tell = true)
         {
+            ChaseEnd($"as leading you ended ({why})", chaseGap);
             active = false;
             walking = reached = noWay = fetching = false;
             walker.Clear();

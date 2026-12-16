@@ -1,3 +1,4 @@
+using Astra.Sdk;
 using UnityEngine;
 
 namespace AstraLethal
@@ -5,7 +6,8 @@ namespace AstraLethal
     /// <summary>
     /// Walking ahead of someone who follows her: how fast she goes by how far behind they are, and when
     /// she stops and waits for them. Nothing of the game in it: what is near and what is in sight are
-    /// asked by whoever leads.
+    /// asked by whoever leads. Paces are the game's units a second, and never past her run
+    /// (<see cref="Capped"/>).
     /// </summary>
     sealed class Lead
     {
@@ -16,7 +18,8 @@ namespace AstraLethal
         /// second: your walk.</summary>
         public const float AheadPace = 4.6f;
         /// <summary>With you ahead and <see cref="CatchUpOver"/> or more from her, she goes after you this fast,
-        /// metres a second: a jog, under the foundation follower's top speed (7).</summary>
+        /// metres a second: a jog — at most her run (<see cref="Capped"/>): at her size in this game that is
+        /// about 6.1, over your walk, under your run.</summary>
         public const float CatchUpPace = 6.5f;
         /// <summary>You ahead this far from her: she goes after you at <see cref="CatchUpPace"/>, metres.</summary>
         const float CatchUpOver = 20f;
@@ -30,6 +33,11 @@ namespace AstraLethal
         const float SlowestShare = 0.6f;
 
         bool waiting;
+
+        /// <summary><paramref name="pace"/>, never past her run: the foundation's <see cref="Gait.Top"/> (its
+        /// run at her size, in the game's units a second). She walks no faster whoever asks; this says the pace
+        /// she really goes at.</summary>
+        public static float Capped(float pace) => Mathf.Min(pace, Gait.Top);
 
         /// <summary>She stands and waits for you.</summary>
         public bool Waiting => waiting;
@@ -47,7 +55,7 @@ namespace AstraLethal
             if (ahead)
             {
                 waiting = false;
-                return Mathf.Lerp(AheadPace, CatchUpPace, Mathf.Clamp01((gap - Near) / (CatchUpOver - Near)));
+                return Capped(Mathf.Lerp(AheadPace, CatchUpPace, Mathf.Clamp01((gap - Near) / (CatchUpOver - Near))));
             }
             if (waiting)
             {
@@ -59,7 +67,7 @@ namespace AstraLethal
                 waiting = true;
                 return 0f;
             }
-            return gap <= Near ? Pace : Mathf.Lerp(Pace, Pace * SlowestShare, (gap - Near) / (WaitOver - Near));
+            return Capped(gap <= Near ? Pace : Mathf.Lerp(Pace, Pace * SlowestShare, (gap - Near) / (WaitOver - Near)));
         }
     }
 }

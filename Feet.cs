@@ -62,7 +62,7 @@ namespace AstraLethal
             wallFor = 0f;
             f.Her.Position = p;
             f.Her.Airborne = false;
-            Newer.Cut(f.Her);
+            f.Her.Cut();
             dir.y = 0;
             if (dir.sqrMagnitude > 0.0001f) f.Her.Facing = dir.normalized;
         }
@@ -75,6 +75,7 @@ namespace AstraLethal
         {
             var her = f.Her;
             float? from = her.Placed ? her.Position.y : (float?)null;
+            pace = Lead.Capped(pace);
             if (AtDoor(f, walker, pace)) return false;
             bool done = walker.Step(f, pace, roundBodies: roundBodies);
             Settle(f, her.Position, from);
@@ -133,7 +134,7 @@ namespace AstraLethal
         {
             var her = f.Her;
             float? from = her.Placed ? her.Position.y : (float?)null;
-            bool there = Walker.StepTo(f, to, pace);
+            bool there = Walker.StepTo(f, to, Lead.Capped(pace));
             Settle(f, her.Position, from);
             return there && !Falling;
         }

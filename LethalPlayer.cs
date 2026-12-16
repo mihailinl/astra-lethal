@@ -44,6 +44,7 @@ namespace AstraLethal
         /// <summary>What Astra Link reads about you.</summary>
         static readonly Member<int> HealthPoints = PlayerControllerBType.Member<int>("health");
         static readonly Member<float> CarryWeight = PlayerControllerBType.Member<float>("carryWeight");
+        static readonly Member<float> MovementSpeed = PlayerControllerBType.Member<float>("movementSpeed");
         static readonly Member<object> CurrentlyHeldObjectServer = PlayerControllerBType.Member<object>("currentlyHeldObjectServer");
         static readonly Member<bool> InTerminalMenu = PlayerControllerBType.Member<bool>("inTerminalMenu");
         static readonly Member<bool> QuickMenuOpen = PlayerControllerBType.Member<bool>("isTypingChat");
@@ -73,6 +74,10 @@ namespace AstraLethal
         /// <summary>What you carry, in the pounds the game shows (its weight 1 = 0 lb; 105 lb a unit
         /// above).</summary>
         public static int CarriedPounds => Local is object p ? Mathf.Max(0, Mathf.RoundToInt((CarryWeight.Get(p, 1f) - 1f) * 105f)) : 0;
+
+        /// <summary>Your walk now, the game's units a second: its speed over what you carry (a run is up to
+        /// 2.25 times that); 0 when unknown.</summary>
+        public static float Walk => Local is object p ? MovementSpeed.Get(p, 0f) / Mathf.Max(1f, CarryWeight.Get(p, 1f)) : 0f;
 
         /// <summary>The item in your hands now (a <c>GrabbableObject</c>), or null.</summary>
         public static object Held => Local is object p ? CurrentlyHeldObjectServer.Get(p) : null;

@@ -17,12 +17,12 @@
     <Nullable>disable</Nullable>
     <BepInExPluginGuid>astra.lethal-company</BepInExPluginGuid>
     <BepInExPluginName>Astra for Lethal Company</BepInExPluginName>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <SteamAppId>1966720</SteamAppId>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- The Astra foundation and SDK this integration builds against and bundles: tools/fetch.sh
          downloads exactly this release (digest-pinned) into nuget-local/ and foundation/. -->
-    <AstraVersion>0.11.2</AstraVersion>
+    <AstraVersion>0.11.3</AstraVersion>
   </PropertyGroup>
   <!-- This machine only (git ignores it): the Astra SDK's LOCAL feed, for building against an
        unreleased foundation/SDK before it reaches NuGet. Never a game folder — this project no

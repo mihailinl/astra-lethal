@@ -37,9 +37,9 @@ env:
 
   # The Astra SDK (a compile-only reference) comes from the foundation's release until it is on
   # nuget.org: the exact package packages.lock.json pins by content hash, digest-checked here too.
-  ASTRA_SDK_VERSION: "0.11.2"
-  ASTRA_SDK_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.2/Astra.Unity.Sdk.0.11.2.nupkg"
-  ASTRA_SDK_SHA256: "140ad7e1e8f22374bffdca2c229e5332ea7b39ffbab95f3aa97b0f5fc6a3e271"
+  ASTRA_SDK_VERSION: "0.11.3"
+  ASTRA_SDK_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.3/Astra.Unity.Sdk.0.11.3.nupkg"
+  ASTRA_SDK_SHA256: "d1bc4694a9ed84a2957adf0faea4cae3bb065750c69b38d8956660f2d4f1fc98"
 
   BEPINEX_VERSION: "5.4.23.5"
   BEPINEX_ZIP_URL: "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip"
@@ -48,8 +48,8 @@ env:
   # The foundation's Mono DLLs come from its runner release ("Astra for any Unity game"), whose zip
   # root holds BepInEx/plugins/Astra/ — exactly the layout tools/make-astra-gi.sh reads. Bump both
   # lines (and ASTRA_SDK_* above) together when this integration moves to a newer foundation.
-  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.2/astra-gi.zip"
-  FOUNDATION_ASSET_SHA256: "cf1fc18330e38236e3a225fdca0911a6bb8e098f5ea7717d7d6dd0c2815ead2f"
+  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.3/astra-gi.zip"
+  FOUNDATION_ASSET_SHA256: "198bda24256b350a9a34daf8c24b6e5c67d4a302807e0e89ddd0a265b4b8006e"
 
   # The catalogue's own check of a release (astra-game-launcher's gi-probe, Linux x64): a zip it
   # refuses is refused for good once tagged, so it runs before anything is published. Bump the

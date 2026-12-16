@@ -19,6 +19,7 @@ case "$VERSION" in
   0.10.0) SDK_SHA256=c4f157823f04fa7dc17a2ab1c6f0849c808fa94973cf35f203a6fde11350c0f6; RUNNER_SHA256=c7ea81f88663cdce701f42220e045e773e6e8c8b9c30ab3563b05ecd19bd39f1 ;;
   0.11.0) SDK_SHA256=6be3e2f75aa600ed1067f106fdf2ef130deb2c23d7de432274835b2333623100; RUNNER_SHA256=0c2a6c85dab28cfb4425e6a31d5d01436ee0993b3910b360d4f56058799b004c ;;
   0.11.2) SDK_SHA256=140ad7e1e8f22374bffdca2c229e5332ea7b39ffbab95f3aa97b0f5fc6a3e271; RUNNER_SHA256=cf1fc18330e38236e3a225fdca0911a6bb8e098f5ea7717d7d6dd0c2815ead2f ;;
+  0.11.3) SDK_SHA256=d1bc4694a9ed84a2957adf0faea4cae3bb065750c69b38d8956660f2d4f1fc98; RUNNER_SHA256=198bda24256b350a9a34daf8c24b6e5c67d4a302807e0e89ddd0a265b4b8006e ;;
   *) echo "fetch.sh: no digests for Astra '$VERSION' (AstraVersion in AstraLethal.csproj): add its line to this script's table" >&2; exit 1 ;;
 esac
 BASE=https://github.com/mihailinl/astra-bepinex/releases/download/v$VERSION
