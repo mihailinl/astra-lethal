@@ -60,8 +60,8 @@ python tools/check-link.py <an AstraPlugins checkout on master>   # the spec's o
 dotnet run --project ../astra-bepinex/tools/check-game-members -- check "<Lethal Company>/Lethal Company_Data/Managed" members.tsv
 ```
 
-A tagged push (`v*`) builds and publishes `astra-gi.zip` to a GitHub release through
-`.github/workflows/release.yml`. To build the same zip locally (no CI, for testing the layout):
+A tagged push (`v*`) builds `astra-gi.zip` into a DRAFT GitHub release through
+`.github/workflows/release.yml`; publish it by hand once the catalogue has pinned its digest. To build the same zip locally (no CI, for testing the layout):
 
 ```bash
 # once: unpack the pinned BepInEx release beside this repo's own Release build

@@ -224,5 +224,8 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: astra-gi.zip
+          # A DRAFT: nobody sees it, and no Astra installs it, until it is published by hand. The catalogue pins this
+          # file by its digest first, and another run makes another zip (the entries' times).
+          draft: true
           prerelease: ${{ steps.mode.outputs.prerelease == 'true' }}
           make_latest: ${{ steps.mode.outputs.prerelease == 'true' && 'false' || 'true' }}
