@@ -4,7 +4,7 @@ name: release
 # and never could: GitHub Actions has no copy of the game. See docs in astra-bepinex:
 # GAME-INTEGRATION-MANIFEST.md §6 and GAME-INTEGRATIONS.md §2 (the SDK, Astra.Sdk.GameType).
 #
-# Trigger: push a tag "v*" publishes a GitHub release with astra-gi.zip attached — that is the one
+# Trigger: push a tag "v*" makes a DRAFT GitHub release with astra-gi.zip attached — that is the one
 # file Astra's installer reads (GAME-INTEGRATION-MANIFEST.md §1). A tag with a pre-release suffix
 # (e.g. v1.2.3-rc.1) publishes as a GitHub PRERELEASE and is never marked "latest"; a plain tag
 # keeps today's behaviour. The workflow can also be run by hand (workflow_dispatch): by default
@@ -37,9 +37,9 @@ env:
 
   # The Astra SDK (a compile-only reference) comes from the foundation's release until it is on
   # nuget.org: the exact package packages.lock.json pins by content hash, digest-checked here too.
-  ASTRA_SDK_VERSION: "0.11.3"
-  ASTRA_SDK_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.3/Astra.Unity.Sdk.0.11.3.nupkg"
-  ASTRA_SDK_SHA256: "d1bc4694a9ed84a2957adf0faea4cae3bb065750c69b38d8956660f2d4f1fc98"
+  ASTRA_SDK_VERSION: "0.11.7"
+  ASTRA_SDK_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.7/Astra.Unity.Sdk.0.11.7.nupkg"
+  ASTRA_SDK_SHA256: "742b739a370417bfa4616deb2546fa9678be4553de418d2fe860a94e13c87c82"
 
   BEPINEX_VERSION: "5.4.23.5"
   BEPINEX_ZIP_URL: "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip"
@@ -48,8 +48,8 @@ env:
   # The foundation's Mono DLLs come from its runner release ("Astra for any Unity game"), whose zip
   # root holds BepInEx/plugins/Astra/ — exactly the layout tools/make-astra-gi.sh reads. Bump both
   # lines (and ASTRA_SDK_* above) together when this integration moves to a newer foundation.
-  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.3/astra-gi.zip"
-  FOUNDATION_ASSET_SHA256: "198bda24256b350a9a34daf8c24b6e5c67d4a302807e0e89ddd0a265b4b8006e"
+  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.7/astra-gi.zip"
+  FOUNDATION_ASSET_SHA256: "4462f56153e307c03895bb74475506aee35f13d0b7e118c493b3ae1c781df046"
 
   # The catalogue's own check of a release (astra-game-launcher's gi-probe, Linux x64): a zip it
   # refuses is refused for good once tagged, so it runs before anything is published. Bump the
@@ -224,5 +224,8 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: astra-gi.zip
+          # A DRAFT: nobody sees it, and no Astra installs it, until it is published by hand. The catalogue pins this
+          # file by its digest first, and another run makes another zip (the entries' times).
+          draft: true
           prerelease: ${{ steps.mode.outputs.prerelease == 'true' }}
           make_latest: ${{ steps.mode.outputs.prerelease == 'true' && 'false' || 'true' }}
