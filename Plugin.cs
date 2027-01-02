@@ -75,6 +75,9 @@ namespace AstraLethal
             var carry = new Carry(astra, Config);
             var guide = new Guide();
             astra.UseBrain(new LethalBrain(orders, carry, guide));
+            // A creature near her that she sees: she warns you once and keeps by you until it is gone (the
+            // foundation's rule, the same in every game).
+            astra.UseMonsters(Threats.List);
             // The way across the moon and the building: the foundation's follower walks round fences and
             // walls on the game's NavMesh instead of straight at you (without it she walked
             // into a fence and through the air toward the ship).

@@ -9,7 +9,8 @@ namespace AstraLethal
     /// How she goes about the job with you. Every ordinary frame is the foundation's follower (walking
     /// the moon and the facility, appearing beside you after a door of the facility or the ship's
     /// teleporter). This brain adds what Astra's AI asks through Astra Link (<see cref="Orders"/>): wait
-    /// where she stands, walk up to you, follow again.
+    /// where she stands, walk up to you, follow again. While a creature alarms her
+    /// (<see cref="FrameContext.Alarm"/>) she keeps by you, and what she carries waits.
     /// </summary>
     sealed class LethalBrain : IBrain
     {
@@ -110,10 +111,17 @@ namespace AstraLethal
                     }
                     break;
                 case Orders.Mode.Come:
+                    if (f.Wary())
+                    {
+                        if (orders.ComeExpired) orders.Arrived();
+                        return;
+                    }
                     if (orders.ComeExpired || WalkUp(f, player)) orders.Arrived();
                     return;
             }
             if (Board(f, player)) return;
+            // A creature near: by you, turned to it, until it is gone.
+            if (f.Wary()) return;
             f.Default.Step(f);
         }
 
