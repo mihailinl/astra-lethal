@@ -75,6 +75,8 @@ namespace AstraLethal
         readonly WorkPause pause = new WorkPause();
         /// <summary>What she set down herself when a creature came near: hers to take again wherever it lies.</summary>
         Component setDown;
+        /// <summary>...and she stood in the ship's room: it is where it goes.</summary>
+        bool setDownAboard;
         To to;
         bool holding;
         Leg leg;
@@ -307,7 +309,7 @@ namespace AstraLethal
             if (!her.Placed) return false;
             herAt = her.Position;
             // Out of her puff into the ship she is there: that piece is delivered first.
-            switch (pause.Step(f.Alarm != null && !aboarding))
+            switch (pause.Step(f.Alarm != null && !aboarding, carried, Time.time))
             {
                 case WorkPause.Turn.PutDown:
                     SetDown();
@@ -419,6 +421,7 @@ namespace AstraLethal
             if (holding)
             {
                 setDown = piece;
+                setDownAboard = Haul.InShipRoom(herAt);
                 Haul.Drop(piece, herAt, herInside);
                 LetGo();
             }
@@ -433,7 +436,7 @@ namespace AstraLethal
         {
             PluginLog.Info("carry: it goes on");
             herInside = Doors.Inside(herAt) ?? LethalPlayer.Inside;
-            if (to == To.Ship && ReferenceEquals(piece, setDown) && Haul.InShip(piece))
+            if (to == To.Ship && setDownAboard && ReferenceEquals(piece, setDown) && Haul.InShip(piece))
             {
                 // She was in the ship's room when she set it down: it is delivered.
                 carried++;
