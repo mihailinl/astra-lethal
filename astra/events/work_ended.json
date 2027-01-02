@@ -14,7 +14,7 @@
         "stopped",
         "failed"
       ],
-      "description": "done: all of it is in the ship, or the player is where you led them; failed: she dropped what she carried (a creature came close, or the ship began to leave), or the ship began to leave while you led them; stopped: the player died, someone joined, or her acting was switched off; too_far: she could not get it there, or found no way where you led them"
+      "description": "done: all of it is in the ship, or the player is where you led them; failed: she dropped what she carried (the ship began to leave), or the ship began to leave while you led them; stopped: the player died, someone joined, or her acting was switched off; too_far: she could not get it there, or found no way where you led them"
     },
     "progress": {
       "type": "integer",

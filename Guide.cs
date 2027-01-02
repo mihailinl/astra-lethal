@@ -15,7 +15,7 @@ namespace AstraLethal
     /// It is done when you are there: by the door or through it, by the ship's open side or in the ship. It
     /// ends when you die or leave the game, when she is not drawn (stopped), when the ship begins to leave
     /// (failed), when the mesh has no way there (too_far), and when you tell her to stop or to do something
-    /// else. A creature near does not end it: leading you away from one is what you may want most.
+    /// else. A creature near her neither ends it nor makes it wait (she warns you as she goes): leading you away from one is what you may want most.
     /// </para>
     /// </summary>
     sealed class Guide

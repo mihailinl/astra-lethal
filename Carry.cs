@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Astra.Bridge;
 using Astra.Repo.Shared;
 using Astra.Sdk;
 using BepInEx.Configuration;
@@ -15,9 +16,9 @@ namespace AstraLethal
     /// piece of the crew's equipment from the ship, wherever you are. What she carries is the game's real
     /// item (hidden on an anchor at her hand) and, in her hand, its look (<see cref="Look"/>).
     /// <para>
-    /// She drops it where she is, and the job ends, when a dangerous creature comes within
-    /// <see cref="ThreatReach"/> of her (by design: she cannot be hurt, the item can be
-    /// lost), when the ship starts to leave (it is lost, as yours would be; in the ship's room she puts it
+    /// A dangerous creature near her that she sees (<see cref="FrameContext.Alarm"/>): she sets it down where she
+    /// is, keeps by you, and goes back for it once the creature is gone. She drops it where she is, and the job
+    /// ends, when the ship starts to leave (it is lost, as yours would be; in the ship's room she puts it
     /// down there), when you die, when someone else joins, when her acting in the game is switched off,
     /// when she is not drawn, and when you tell her to stop.
     /// </para>
@@ -33,8 +34,6 @@ namespace AstraLethal
         /// <summary>This close to you she sets down what she brought you, metres.</summary>
         const float HandOver = 1.6f;
 
-        /// <summary>A dangerous creature this close to her: she drops it and goes back to you, metres.</summary>
-        public const float ThreatReach = 8f;
         /// <summary>Her walk to a piece, metres a second (yours is about 4.6).</summary>
         const float Pace = 3.5f;
         /// <summary>Her walk with a piece of weight 1 (nothing), metres a second; a heavy piece slows it as
@@ -73,6 +72,11 @@ namespace AstraLethal
         Component piece;
         // The next piece is the one you give her from your hands (from_me).
         bool fromHands;
+        readonly WorkPause pause = new WorkPause();
+        /// <summary>What she set down herself when a creature came near: hers to take again wherever it lies.</summary>
+        Component setDown;
+        /// <summary>...and she stood in the ship's room: it is where it goes.</summary>
+        bool setDownAboard;
         To to;
         bool holding;
         Leg leg;
@@ -211,6 +215,8 @@ namespace AstraLethal
             foreach (var c in queue) value += Scrap.ValueOf(c);
             count = queue.Count;
             to = where;
+            pause.Reset();
+            setDown = null;
             carried = carriedValue = 0;
             herAt = herPosition;
             // Her own side of the facility's doors, not yours: she may not have come through with you.
@@ -225,7 +231,8 @@ namespace AstraLethal
 
         /// <summary>The piece is not hers to take any more: you hold it, or it is already where she would
         /// take it (in the ship; for the counter and for you, out of the ship).</summary>
-        bool Gone(Component c) => Haul.Held(c) || (to == To.Ship ? Haul.InShip(c) : !Haul.InShip(c));
+        bool Gone(Component c) => Haul.Held(c) || Scrap.Stolen(c)
+            || (to == To.Ship ? Haul.InShip(c) : !Haul.InShip(c) && !ReferenceEquals(c, setDown));
 
         /// <summary>The apparatus and a beehive she takes only from your hands: picked up off the floor,
         /// the game's own events of them (the facility's lights going out, the bees) would be skipped.</summary>
@@ -301,6 +308,20 @@ namespace AstraLethal
             // Not drawn (hidden with the key): her default step puts her somewhere first.
             if (!her.Placed) return false;
             herAt = her.Position;
+            // Out of her puff into the ship she is there: that piece is delivered first.
+            switch (pause.Step(f.Alarm != null && !aboarding, carried, Time.time))
+            {
+                case WorkPause.Turn.PutDown:
+                    SetDown();
+                    return false;
+                case WorkPause.Turn.Aside:
+                    legSince = Time.time;
+                    return false;
+                case WorkPause.Turn.Resume:
+                    Again();
+                    if (!Active) return false;
+                    break;
+            }
             // You picked it up yourself, or it is where she would take it already: on to the next one.
             if (!holding && Gone(piece))
             {
@@ -391,6 +412,39 @@ namespace AstraLethal
             }
             if (holding) Hold(f);
             return true;
+        }
+
+        /// <summary>A creature near: her hands are free and the job waits.</summary>
+        void SetDown()
+        {
+            PluginLog.Info(holding ? $"Astra set down '{piece.name}': a creature is near" : "carry: it waits: a creature is near");
+            if (holding)
+            {
+                setDown = piece;
+                setDownAboard = Haul.InShipRoom(herAt);
+                Haul.Drop(piece, herAt, herInside);
+                LetGo();
+            }
+            walking = false;
+            walker.Clear();
+            pause.Down();
+        }
+
+        /// <summary>It is gone: on with the same piece, or the nearest of the rest, from where she is now (with
+        /// you she may have gone through the facility's doors meanwhile).</summary>
+        void Again()
+        {
+            PluginLog.Info("carry: it goes on");
+            herInside = Doors.Inside(herAt) ?? LethalPlayer.Inside;
+            if (to == To.Ship && setDownAboard && ReferenceEquals(piece, setDown) && Haul.InShip(piece))
+            {
+                // She was in the ship's room when she set it down: it is delivered.
+                carried++;
+                carriedValue += Scrap.ValueOf(piece);
+            }
+            else queue.Add(piece);
+            lastLeg = Leg.Picking; // whatever the leg, it starts over
+            Next();
         }
 
         /// <summary>
@@ -875,13 +929,6 @@ namespace AstraLethal
             if (!LethalWorld.InGame || LethalPlayer.Dead || !LethalWorld.Alone || !acts) { Abort("stopped"); return; }
             if (Time.time - drawnAt > UndrawnFor) { Abort("stopped"); return; }
             if (Time.time - legSince > LegFor) { Abort("too_far"); return; }
-            var threat = Threats.Near(herAt, herInside, ThreatReach);
-            if (threat.Count > 0)
-            {
-                string which = $"{threat.Nearest} {threat.NearestMetres:0.0} m from her{(threat.Count > 1 ? $", {threat.Count} in all" : "")}";
-                PluginLog.Info(holding ? $"Astra dropped what she carried: a creature came close ({which})" : $"Astra left the scrap: a creature is near ({which})");
-                Abort("failed");
-            }
         }
 
         void PutDownInShip()
@@ -922,7 +969,8 @@ namespace AstraLethal
         {
             // The piece may be gone with her hand still showing it (destroyed while she held it).
             LetGo();
-            piece = null;
+            piece = setDown = null;
+            pause.Reset();
             queue.Clear();
             walking = false;
             walker.Clear();

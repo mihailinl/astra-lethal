@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Astra.Sdk;
 using UnityEngine;
 
@@ -115,6 +116,25 @@ namespace AstraLethal
                 }
             }
             return a;
+        }
+
+        /// <summary>The kind only the one it haunts can see: she does not see it either, and never warns of it.</summary>
+        const string Unseen = "ghost_girl";
+
+        /// <summary>The living creatures that hurt an employee, for the foundation's rule of warning
+        /// (<see cref="GameIntegration.UseMonsters"/>): it asks which of them she sees.</summary>
+        public static void List(List<Monster> list)
+        {
+            var rounds = Lethal.Rounds;
+            if (rounds == null) return;
+            foreach (var e in Lethal.Items(SpawnedEnemies.Get(rounds)))
+            {
+                var c = e as Component;
+                if (c == null || IsEnemyDead.Get(e)) continue;
+                string kind = KindOf(e);
+                if (Harmless(kind) || kind == Unseen) continue;
+                list.Add(new Monster(c, c.transform.position + Vector3.up));
+            }
         }
 
         public static void Probe()

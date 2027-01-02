@@ -89,6 +89,9 @@ namespace AstraLethal
         /// <summary>A loose piece of scrap on this moon, not yet in the ship.</summary>
         public static bool Lying(in Piece p) => p.IsScrap && p.Loose && !p.InShip && p.Value > 0;
 
+        /// <summary>A creature has it (a hoarding bug took it): never hers to take.</summary>
+        public static bool Stolen(Component item) => item != null && IsHeldByEnemy.Get(item);
+
         /// <summary>Within <see cref="NearReach"/> of <paramref name="from"/> and on the same side of the
         /// facility's doors (the facility is a building far under the moon's ground).</summary>
         public static bool Near(in Piece p, Vector3 from, bool inside) =>
